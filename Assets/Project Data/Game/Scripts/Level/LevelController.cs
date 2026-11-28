@@ -545,6 +545,16 @@ public static void MarkLevelCompleted(int levelIndex, int starsEarned)
         // all passed the check and the extras landed on a full tray and were lost.
         private static readonly HashSet<BaseCharacterBehavior> flyingToDock = new HashSet<BaseCharacterBehavior>();
 
+        /// <summary>Dishes of this kind tapped and still flying to the tray.</summary>
+        public static int FlyingToDockCount(LevelElement.Type type)
+        {
+            int count = 0;
+            foreach (BaseCharacterBehavior b in flyingToDock)
+                if (b != null && b.gameObject.activeInHierarchy && b.LevelElement.ElementType == type)
+                    count++;
+            return count;
+        }
+
         public static bool SubmitIsAllowed()
         {
             if (Dock.IsFilled)

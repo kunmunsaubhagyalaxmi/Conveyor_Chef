@@ -11,6 +11,18 @@ namespace Watermelon
         private TweenCase[] scaleTweenCases;
         private TweenCase disableTweenCase;
 
+        // the customer this hint is serving (it may leave before the dishes arrive)
+        private BusBehavior busBehavior;
+
+        private static int DockCount(LevelElement.Type type)
+        {
+            int count = 0;
+            foreach (SlotBehavior slot in DockBehavior.Slots)
+                if (slot.IsOccupied && slot.SlotCase.Behavior != null && slot.SlotCase.Behavior.LevelElement.ElementType == type)
+                    count++;
+            return count;
+        }
+
         public override void Initialise()
         {
             customSettings = (PUHintSettings)settings;
@@ -41,10 +53,17 @@ namespace Watermelon
             }
             else
             {
-                BusBehavior busBehavior = EnvironmentBehavior.CollectingBus;
+                busBehavior = EnvironmentBehavior.CollectingBus;
+                if (busBehavior == null)
+                    return false;
                 characterType = busBehavior.Type;
 
-                requiredElementsCount -= busBehavior.PassengersCount;
+                // Dishes of this kind already on the tray, or flying to it, are served to this
+                // customer by the tray itself, so the hint only brings the rest. Counting only the
+                // seated ones let the hint seat a 4th dish on a 3-seat customer and throw.
+                requiredElementsCount -= busBehavior.PassengersCount + DockCount(characterType) + LevelController.FlyingToDockCount(characterType);
+                if (requiredElementsCount <= 0)
+                    return false;   // nothing left to bring: the power-up is not spent
             }
 
             if(characterType != LevelElement.Type.Empty)
@@ -119,7 +138,18 @@ namespace Watermelon
                         }
                         else
                         {
-                            EnvironmentBehavior.CollectingBus.CollectInstant(targetCharacter);
+                            // Seat it on the customer the hint was for. If that customer left or
+                            // filled up during the 0.3 s shrink, the dish goes to the tray instead
+                            // (served from there to the next customer who wants it). Only a full
+                            // tray can still drop it, as it would any dish.
+                            BusBehavior bus = EnvironmentBehavior.CollectingBus;
+                            bool seated = bus != null && bus == busBehavior && bus.Type == targetCharacter.LevelElement.ElementType
+                                          && bus.CollectInstant(targetCharacter);
+                            if (!seated)
+                            {
+                                targetCharacter.transform.localScale = Vector3.one;
+                                LevelController.OnElementSubmittedToSlot(targetCharacter, true);
+                            }
                         }
                     });
                 }

@@ -327,8 +327,12 @@ namespace Watermelon
             });
         }
 
-        public void CollectInstant(BaseCharacterBehavior passenger)
+        /// <summary>Seats the dish at once. False when every seat is taken (the dish is not seated).</summary>
+        public bool CollectInstant(BaseCharacterBehavior passenger)
         {
+            if (!HasAvailableSit || passengers.Count >= seats.Count)
+                return false;
+
             passengers.Add(passenger);
             var sitIndex = passengers.Count - 1;
 
@@ -342,6 +346,7 @@ namespace Watermelon
 
             if (!HasAvailableSit)
                 IsAvailableToEnter = false;
+            return true;
         }
 
         private void MakeAvailable()
