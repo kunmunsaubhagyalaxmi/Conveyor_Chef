@@ -117,3 +117,9 @@ Docs/LevelCardArt/*.zip
 
 # Music previews (copies of the tracks, for listening)
 Docs/Music/
+
+# trailer capture output (large videos)
+Trailer/raw/
+Trailer/work/
+Trailer/backup/
+Trailer/test/
